@@ -5,7 +5,7 @@ from flask_wtf import FlaskForm
 from werkzeug.security import check_password_hash, generate_password_hash
 from wtforms import BooleanField, EmailField, PasswordField, StringField, SubmitField
 from wtforms.validators import (
-    DataRequired, Email, EqualTo, InputRequired, Length, Optional, Regexp,
+    DataRequired, Email, EqualTo, InputRequired, Length, Optional, Regexp, ValidationError,
 )
 
 from db import get_db_connection
@@ -245,3 +245,110 @@ def xac_thuc_quan_tri(ten_dang_nhap, mat_khau, users_id=None):
         return None
     user = tai_khoan[0]
     return {key: user[key] for key in ("users_id", "ho_ten", "email", "phan_quyen")}
+
+
+class ThongTinTaiKhoanForm(FlaskForm):
+    ho_ten = StringField("Họ và tên", filters=[lam_sach_chuoi], validators=[
+        DataRequired(message="Vui lòng nhập họ tên."), Length(max=100),
+    ])
+    email = truong_email()
+    so_dien_thoai = StringField("Số điện thoại (không bắt buộc)", filters=[lam_sach_chuoi], validators=[
+        Optional(), Length(max=15),
+        Regexp(r"^\+?[0-9]{9,14}$", message="Nhập 9–14 chữ số, có thể có dấu + ở đầu."),
+    ])
+    mat_khau_hien_tai = PasswordField("Mật khẩu hiện tại", validators=[Length(max=128)],
+        description="Chỉ cần nhập khi thay đổi email đăng nhập.")
+    submit = SubmitField("Lưu thay đổi")
+
+    def validate_mat_khau_hien_tai(self, field):
+        if self.email.data != getattr(self, "email_ban_dau", self.email.data) and not field.data:
+            raise ValidationError("Bắt buộc nhập mật khẩu hiện tại khi thay đổi email.")
+
+
+
+class LoiThongTinTaiKhoan(ValueError):
+    def __init__(self, message, field):
+        super().__init__(message)
+        self.field = field
+
+
+def lay_thong_tin_ca_nhan(users_id):
+    """Chỉ trả các trường cần hiển thị, không trả password hash."""
+    connection = get_db_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT users_id, ho_ten, email, so_dien_thoai, created_at
+                   FROM users WHERE users_id = %s""", (users_id,),
+            )
+            return cursor.fetchone()
+    finally:
+        connection.close()
+
+
+def luu_thong_tin_ca_nhan(users_id, ho_ten, email, so_dien_thoai, mat_khau_hien_tai):
+    """ID lấy từ session; chỉ cập nhật ba trường được phép."""
+    email = chuan_hoa_email(email)
+    connection = get_db_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT email, mat_khau FROM users WHERE users_id = %s FOR UPDATE", (users_id,))
+            cu = cursor.fetchone()
+            if cu is None:
+                return False
+            if email != cu["email"] and not kiem_tra_mat_khau(cu["mat_khau"], mat_khau_hien_tai):
+                raise LoiThongTinTaiKhoan("Nhập đúng mật khẩu hiện tại để thay đổi email.", "mat_khau_hien_tai")
+            cursor.execute(
+                """UPDATE users SET ho_ten = %s, email = %s, so_dien_thoai = %s
+                   WHERE users_id = %s""",
+                (lam_sach_chuoi(ho_ten), email, lam_sach_chuoi(so_dien_thoai) or None, users_id),
+            )
+        connection.commit()
+        return True
+    except pymysql.IntegrityError as error:
+        connection.rollback()
+        if error.args and error.args[0] == 1062:
+            raise LoiThongTinTaiKhoan("Email này đã được tài khoản khác sử dụng.", "email") from error
+        raise
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+class DoiMatKhauForm(FlaskForm):
+    mat_khau_hien_tai = truong_mat_khau()
+    mat_khau_moi = PasswordField('Mật khẩu mới', validators=[
+        InputRequired(message='Vui lòng nhập mật khẩu mới.'),
+        Length(min=8, max=128, message='Mật khẩu cần từ 8 đến 128 ký tự.'),
+    ])
+    xac_nhan_mat_khau = PasswordField('Nhập lại mật khẩu mới', validators=[
+        InputRequired(message='Vui lòng nhập lại mật khẩu mới.'),
+        EqualTo('mat_khau_moi', message='Hai mật khẩu mới không khớp.'),
+    ])
+    submit = SubmitField('Đổi mật khẩu')
+
+
+def doi_mat_khau_ca_nhan(users_id, mat_khau_hien_tai, mat_khau_moi):
+    """Xác nhận với bản băm mới nhất trong DB, không dùng mật khẩu từ session."""
+    connection = get_db_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT mat_khau FROM users WHERE users_id = %s FOR UPDATE', (users_id,))
+            cu = cursor.fetchone()
+            if cu is None:
+                return False
+            if not kiem_tra_mat_khau(cu['mat_khau'], mat_khau_hien_tai):
+                raise LoiThongTinTaiKhoan('Mật khẩu hiện tại không đúng.', 'mat_khau_hien_tai')
+            if kiem_tra_mat_khau(cu['mat_khau'], mat_khau_moi):
+                raise LoiThongTinTaiKhoan('Mật khẩu mới phải khác mật khẩu hiện tại.', 'mat_khau_moi')
+            cursor.execute('UPDATE users SET mat_khau = %s WHERE users_id = %s',
+                           (generate_password_hash(mat_khau_moi), users_id))
+        connection.commit()
+        return True
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()

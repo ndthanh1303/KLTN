@@ -53,6 +53,7 @@
             </form>
 
             <nav class="header-nav" aria-label="Điều hướng chính">
+                {% include 'nut_thong_bao.html' %}
                 <a href="{{ url_for('trang_chu') }}" class="nav-link detail-home-link" title="Trang chủ">
                     <svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg>
                     <span>Trang chủ</span>
@@ -65,7 +66,7 @@
                             <strong class="account-fullname">{{ session.get("ho_ten", "Tài khoản") }}</strong>
                         </summary>
                         <div class="account-dropdown">
-                            <span class="account-item">Thông tin tài khoản</span>
+                            <a class="account-item" href="{{ url_for('thong_tin_tai_khoan') }}">Thông tin tài khoản</a>
                             <a class="account-item" href="{{ url_for('don_mua') }}">Đơn mua</a>
                             <form method="post" action="{{ url_for('dangxuat') }}" class="logout-form">
                                 {{ form_dangxuat.hidden_tag() }}
@@ -211,6 +212,7 @@
                 <div class="detail-description-content">{{ san_pham["mo_ta"] }}</div>
             </section>
         {% endif %}
+        {% include 'danh_gia_san_pham.html' %}
     </main>
 
     <footer class="site-footer">

@@ -1,0 +1,54 @@
+{% extends "mua_hang_base.html" %}
+{% block title %}Thông tin tài khoản{% endblock %}
+{% block breadcrumb %}<span aria-current="page">Thông tin tài khoản</span>{% endblock %}
+{% block content %}
+<div class="shop-heading"><h1>Thông tin tài khoản</h1><p>Cập nhật thông tin cá nhân của bạn.</p></div>
+<section class="shop-panel profile-panel">
+    <form method="post" action="{{ url_for('thong_tin_tai_khoan') }}" class="profile-form" id="profile-details" data-original-email="{{ tai_khoan.email }}" novalidate>
+        {{ form.hidden_tag() }}
+        {% for field in [form.ho_ten, form.email, form.so_dien_thoai, form.mat_khau_hien_tai] %}
+        <div>
+            {{ field.label }}
+            {{ field(aria_describedby=field.id ~ '-help', aria_invalid='true' if field.errors else 'false', autocomplete='off' if field.name == 'mat_khau_hien_tai' else 'name' if field.name == 'ho_ten' else 'email' if field.name == 'email' else 'tel') }}
+            <div id="{{ field.id }}-help">
+                {% if field.description %}<small>{{ field.description }}</small>{% endif %}
+                {% for error in field.errors %}<p class="profile-error" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        {% if tai_khoan.created_at %}<p class="shop-muted">Ngày tham gia: {{ tai_khoan.created_at.strftime('%d/%m/%Y') }}</p>{% endif %}
+        <div>{{ form.submit(class_='shop-button shop-primary') }}</div>
+    </form>
+</section>
+<section class="shop-panel profile-panel" style="margin-top: 24px;" aria-labelledby="password-heading">
+    <h2 id="password-heading">Đổi mật khẩu</h2>
+    <p class="shop-muted">Mật khẩu mới từ 8 đến 128 ký tự. Sau khi đổi, bạn cần đăng nhập lại.</p>
+    <form method="post" action="{{ url_for('doi_mat_khau') }}" class="profile-form" novalidate>
+        {{ form_mat_khau.hidden_tag() }}
+        {% for field in [form_mat_khau.mat_khau_hien_tai, form_mat_khau.mat_khau_moi, form_mat_khau.xac_nhan_mat_khau] %}
+        <div>
+            {{ field.label }}
+            {{ field(autocomplete='off' if field.name == 'doi-mat_khau_hien_tai' else 'new-password', aria_describedby=field.id ~ '-help', aria_invalid='true' if field.errors else 'false') }}
+            <div id="{{ field.id }}-help">
+                {% for error in field.errors %}<p class="profile-error" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        <div>{{ form_mat_khau.submit(class_='shop-button shop-primary') }}</div>
+    </form>
+</section>
+<script>
+// Đánh dấu bắt buộc trên giao diện; máy chủ vẫn kiểm tra độc lập.
+(function () {
+    const form = document.getElementById('profile-details');
+    const email = form.querySelector('[name="email"]');
+    const password = form.querySelector('[name="mat_khau_hien_tai"]');
+    function updateRequired() {
+        password.required = email.value.trim().toLowerCase() !== form.dataset.originalEmail;
+        password.setAttribute('aria-required', String(password.required));
+    }
+    email.addEventListener('input', updateRequired);
+    updateRequired();
+}());
+</script>
+{% endblock %}

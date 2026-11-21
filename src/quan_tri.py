@@ -108,7 +108,7 @@ MODULE_ADMIN = {
     "thong-bao": {
         "tieu_de": "Thông báo", "mo_ta": "Thông báo dành cho tài khoản quản trị đang đăng nhập.",
         "cot": [("tieu_de", "Tiêu đề", "chu"), ("noi_dung", "Nội dung", "chu"), ("da_doc", "Trạng thái", "doc"), ("created_at", "Thời gian", "ngay")],
-        "select": "t.tieu_de, t.noi_dung, t.da_doc, t.created_at, t.loai_thong_bao, t.doi_tuong_id",
+        "select": "t.thong_bao_id, t.tieu_de, t.noi_dung, t.da_doc, t.created_at, t.loai_thong_bao, t.doi_tuong_id",
         "from": "thong_bao t", "order": "t.created_at DESC, t.thong_bao_id DESC",
         "search": ["t.tieu_de", "t.noi_dung"],
     },

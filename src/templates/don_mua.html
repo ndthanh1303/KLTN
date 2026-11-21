@@ -13,7 +13,20 @@
                     </div>
                     <div class="shop-order-card-footer">
                         <p>Tổng tiền: <strong>{{ tien_viet(don["tong_tien"]) }}</strong></p>
-                        <a href="{{ url_for('chi_tiet_don_mua', don_hang_id=don['don_hang_id']) }}" class="shop-button shop-outline">Xem chi tiết</a>
+
+                        <div class="shop-order-actions">
+                            {% if don["trang_thai_don_hang"] == "hoan_thanh" %}
+                                <a href="{{ url_for('chi_tiet_don_mua', don_hang_id=don['don_hang_id'], _anchor='danh-gia-don') }}"
+                                class="shop-button shop-primary">
+                                    Đánh giá ngay
+                                </a>
+                            {% endif %}
+
+                            <a href="{{ url_for('chi_tiet_don_mua', don_hang_id=don['don_hang_id']) }}"
+                            class="shop-button shop-outline">
+                                Xem chi tiết
+                            </a>
+                        </div>
                     </div>
                 </article>
             {% endfor %}

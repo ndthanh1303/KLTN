@@ -1,0 +1,28 @@
+<section id="danh-gia" class="shop-panel week8-review" aria-labelledby="danh-gia-title">
+    <h2 id="danh-gia-title">Đánh giá sản phẩm</h2>
+    {% if thong_ke_danh_gia.tong %}
+        <p><strong class="week8-stars">{{ '%.1f'|format(thong_ke_danh_gia.trung_binh) }} / 5 ★</strong> · {{ thong_ke_danh_gia.tong }} đánh giá</p>
+    {% else %}
+        <p class="shop-muted">Sản phẩm chưa có đánh giá.</p>
+    {% endif %}
+    {% if form_danh_gia %}
+        <form class="week8-review-form" method="post" action="{{ url_for('gui_danh_gia', san_pham_id=san_pham.san_pham_id) }}">
+            {{ form_danh_gia.csrf_token(id=False) }}
+            <div>{{ form_danh_gia.so_sao.label }}{{ form_danh_gia.so_sao() }}</div>
+            <div>{{ form_danh_gia.noi_dung.label }}{{ form_danh_gia.noi_dung(rows=3, maxlength=1000) }}</div>
+            <button class="shop-button shop-primary" type="submit">Gửi đánh giá</button>
+        </form>
+    {% elif da_danh_gia %}
+        <p class="shop-muted">Bạn đã đánh giá sản phẩm này.</p>
+    {% else %}
+        <p class="shop-muted">Bạn có thể đánh giá sau khi đơn mua sản phẩm này hoàn thành.</p>
+    {% endif %}
+    {% if thong_ke_danh_gia.tong > 20 %}<p class="shop-muted">Hiển thị 20 đánh giá mới nhất.</p>{% endif %}
+    {% for dg in danh_sach_danh_gia %}
+    <article class="week8-review-item">
+        <strong>{{ dg.ho_ten }}</strong> · <span class="week8-stars">{{ dg.so_sao }} / 5 ★</span>
+        {% if dg.created_at %}<small class="shop-muted"> · {{ dg.created_at.strftime('%d/%m/%Y') }}</small>{% endif %}
+        {% if dg.noi_dung %}<p>{{ dg.noi_dung }}</p>{% endif %}
+    </article>
+    {% endfor %}
+</section>

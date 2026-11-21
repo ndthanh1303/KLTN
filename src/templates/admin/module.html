@@ -9,6 +9,11 @@
                 <span class="admin-count">{{ du_lieu.tong }} {{ 'tháng' if module_hien_tai == 'bao-cao' else 'bản ghi' }}</span>
                 {% if muc_ghi %}
                     <a class="admin-button admin-button-link" href="{{ url_for('admin_luu_du_lieu', ma_module=module_hien_tai) }}">+ Thêm {{ muc_ghi[3] }}</a>
+                {% elif module_hien_tai == 'thong-bao' and so_thong_bao_moi %}
+                    <form method="post" action="{{ url_for('admin_doc_thong_bao') }}">
+                        {{ form_doc_thong_bao.csrf_token(id=False) }}
+                        <button class="admin-button admin-button-secondary" type="submit">Đánh dấu tất cả đã đọc</button>
+                    </form>
                 {% elif module_hien_tai == 'ton-kho' %}
                     <a class="admin-button admin-button-link admin-button-secondary" href="{{ url_for('admin_module', ma_module='lich-su-kho') }}">Lịch sử kho</a>
                 {% endif %}
@@ -57,8 +62,11 @@
                                     <a class="admin-action-link" href="{{ url_for('admin_chi_tiet_don_hang', don_hang_id=dong.don_hang_id) }}">Xem chi tiết</a>
                                 {% elif module_hien_tai == 'ton-kho' %}
                                     <a class="admin-action-link" href="{{ url_for('admin_cap_nhat_ton_kho', san_pham_id=dong.san_pham_id) }}">Cập nhật tồn</a>
-                                {% elif dong.loai_thong_bao == 'don_hang_moi' and dong.doi_tuong_id %}
-                                    <a class="admin-action-link" href="{{ url_for('admin_chi_tiet_don_hang', don_hang_id=dong.doi_tuong_id) }}">Xem đơn</a>
+                                {% elif module_hien_tai == 'thong-bao' and (not dong.da_doc or (dong.loai_thong_bao == 'don_hang_moi' and dong.doi_tuong_id)) %}
+                                    <form method="post" action="{{ url_for('admin_doc_thong_bao', thong_bao_id=dong.thong_bao_id) }}">
+                                        {{ form_doc_thong_bao.csrf_token(id=False) }}
+                                        <button class="admin-action-link" type="submit">{{ 'Xem đơn' if dong.loai_thong_bao == 'don_hang_moi' and dong.doi_tuong_id else 'Đánh dấu đã đọc' }}</button>
+                                    </form>
                                 {% else %}—{% endif %}
                             </div></td>
                         {% endif %}</tr>

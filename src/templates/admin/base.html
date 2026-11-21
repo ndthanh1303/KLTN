@@ -65,6 +65,9 @@
                 <p>Xin chào, <strong>{{ g.quan_tri_vien['ho_ten'] }}</strong></p>
             </div>
             <div class="admin-header-actions">
+                <a href="{{ url_for('admin_module', ma_module='thong-bao') }}" aria-label="Thông báo, {{ so_thong_bao_moi }} chưa đọc">
+                    {{ icon('bell') }} Thông báo{% if so_thong_bao_moi %} <b class="admin-count">{{ '99+' if so_thong_bao_moi > 99 else so_thong_bao_moi }}</b>{% endif %}
+                </a>
                 <a href="{{ url_for('trang_chu') }}" target="_blank" rel="noopener" aria-label="Xem website trong tab mới">{{ icon('globe') }}<span>Xem website</span></a>
                 <form method="post" action="{{ url_for('admin_dangxuat') }}">
                     {{ form_dangxuat.hidden_tag() }}

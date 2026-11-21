@@ -174,3 +174,40 @@ textarea.shop-input { min-height: 90px; resize: vertical; }
     .shop-order-card-heading, .shop-order-card-footer { align-items: flex-start; }
     .shop-order-card-heading h2 { font-size: 16px; }
 }
+
+.shop-order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+/* Hộp thông báo và đánh giá sản phẩm. */
+.week8-bell { display: inline-flex; align-items: center; gap: .35rem; }
+.week8-bell b { padding: .1rem .4rem; border-radius: 1rem; background: #ad2542; color: #fff; font-size: .75rem; }
+.week8-action { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+.week8-notice, .week8-review { margin-block: 1rem; }
+.week8-notice p, .week8-review-item p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.week8-unread { border-inline-start: 4px solid #ad2542; background: #fff8fa; }
+.week8-review { scroll-margin-top: 6rem; }
+.week8-review-form { display: grid; gap: .75rem; justify-items: start; margin-block: 1rem; }
+.week8-review-form div { width: min(100%, 42rem); }
+.week8-review-form label { display: block; margin-bottom: .25rem; }
+.week8-review-form select, .week8-review-form textarea { width: 100%; padding: .6rem; font: inherit; border: 1px solid #b7afbb; border-radius: .4rem; }
+.week8-review-item { padding: .75rem 0; border-top: 1px solid #ece7ee; }
+.week8-stars { color: #945500; }
+@media (max-width: 600px) { .week8-bell-label { display: none; } }
+
+/* Biểu mẫu thông tin cá nhân. */
+.profile-panel { max-width: 720px; margin-inline: auto; }
+.profile-form { display: grid; gap: 18px; }
+.profile-form label { display: block; font-weight: 600; margin-bottom: 6px; }
+.profile-form input:not([type="hidden"]):not([type="submit"]) {
+    box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #b7afbb;
+    border-radius: 6px; font: inherit; background: #fff;
+}
+.profile-form input:focus-visible { outline: 2px solid #ad2542; outline-offset: 2px; }
+.profile-form input[aria-invalid="true"] { border-color: #ad2542; }
+.profile-form small { display: block; margin-top: 6px; color: #625a69; }
+.profile-error { color: #ad2542; margin: 6px 0 0; }
+@media (max-width: 600px) { .profile-form input { font-size: 16px; } }

@@ -198,6 +198,7 @@
             </form>
 
             <nav class="header-nav" aria-label="Điều hướng chính">
+                {% include 'nut_thong_bao.html' %}
                 <a
                     href="{{ url_for('trang_chu') }}"
                     class="nav-link active"
@@ -223,7 +224,7 @@
                         </summary>
 
                         <div class="account-dropdown">
-                            <span class="account-item">Thông tin tài khoản</span>
+                            <a class="account-item" href="{{ url_for('thong_tin_tai_khoan') }}">Thông tin tài khoản</a>
                             <a class="account-item" href="{{ url_for('don_mua') }}">Đơn mua</a>
                             <form method="post"
                                 action="{{ url_for('dangxuat') }}"

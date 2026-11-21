@@ -6,6 +6,11 @@ from secrets import token_hex
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 import pymysql
+from flask_wtf import FlaskForm
+from wtforms import SelectField, TextAreaField
+from wtforms.validators import InputRequired, Length
+
+from tuong_tac import dem_thong_bao_moi, doc_thong_bao, lay_thong_bao, lay_danh_gia, tao_danh_gia
 from flask import Flask, flash, redirect, render_template, url_for
 
 
@@ -18,6 +23,8 @@ from flask import (
 )
 
 from tai_khoan import (
+    DoiMatKhauForm, doi_mat_khau_ca_nhan,
+    ThongTinTaiKhoanForm, LoiThongTinTaiKhoan, lay_thong_tin_ca_nhan, luu_thong_tin_ca_nhan,
     DangKyForm,
     DangNhapForm,
     DangNhapAdminForm,
@@ -71,7 +78,7 @@ def dich_den_sau_dang_nhap():
     """Chỉ cho chuyển tới các trang nội bộ nằm trong danh sách cho phép."""
     dich_den = {
         "gio_hang": "gio_hang", "dat_hang": "dat_hang",
-        "don_mua": "don_mua", "mua_hang": "gio_hang",
+        "don_mua": "don_mua", "mua_hang": "gio_hang", "thong_bao": "thong_bao_ca_nhan", "tai_khoan": "thong_tin_tai_khoan",
     }
     return url_for(dich_den.get(request.args.get("next"), "trang_chu"))
 
@@ -135,7 +142,15 @@ def dangnhap():
 @app.context_processor
 def cung_cap_form_dangxuat():
     # Cung cấp form có token CSRF cho các template.
+    so_moi = 0
+    if session.get("users_id") and request.endpoint not in {"dangnhap", "dangky", "admin_dangnhap"}:
+        try:
+            so_moi = dem_thong_bao_moi(session["users_id"])
+        except pymysql.MySQLError:
+            app.logger.warning("Không tải được số thông báo chưa đọc.")
     return {
+        "so_thong_bao_moi": so_moi,
+        "form_doc_thong_bao": FlaskForm(),
         "form_dangxuat": DangXuatForm(),
         "form_mua_hang": MuaHangForm(),
         "trang_thai_don": TRANG_THAI_DON,
@@ -157,12 +172,107 @@ def dangxuat():
 
     return redirect(url_for("dangnhap"))  # Chuyển tới trang đăng nhập.
 
+
+@app.route("/tai-khoan", methods=["GET", "POST"])
+def thong_tin_tai_khoan():
+    users_id = session.get("users_id")
+    if not users_id:
+        return redirect(url_for("dangnhap", next="tai_khoan"), code=303)
+    try:
+        tai_khoan = lay_thong_tin_ca_nhan(users_id)
+    except pymysql.MySQLError:
+        app.logger.exception("Lỗi đọc hồ sơ cá nhân.")
+        abort(503, description="Không thể tải thông tin tài khoản. Vui lòng thử lại sau.")
+    if tai_khoan is None:
+        session.clear()
+        return redirect(url_for("dangnhap", next="tai_khoan"), code=303)
+    form = ThongTinTaiKhoanForm(data=tai_khoan)
+    form.email_ban_dau = tai_khoan["email"]
+    status = 200
+    if form.validate_on_submit():
+        try:
+            da_luu = luu_thong_tin_ca_nhan(
+                users_id, form.ho_ten.data, form.email.data,
+                form.so_dien_thoai.data, form.mat_khau_hien_tai.data,
+            )
+        except LoiThongTinTaiKhoan as error:
+            getattr(form, error.field).errors.append(str(error))
+            status = 422
+        except pymysql.MySQLError:
+            app.logger.exception("Lỗi lưu hồ sơ cá nhân.")
+            flash("Chưa thể lưu thông tin. Vui lòng thử lại.", "error")
+            status = 503
+        else:
+            if not da_luu:
+                session.clear()
+                return redirect(url_for("dangnhap", next="tai_khoan"), code=303)
+            session["ho_ten"] = form.ho_ten.data
+            if "email" in session:
+                session["email"] = form.email.data
+            flash("Đã cập nhật thông tin cá nhân.", "success")
+            return redirect(url_for("thong_tin_tai_khoan"), code=303)
+    elif request.method == "POST":
+        _kiem_tra_csrf(form)
+        status = 422
+    response = app.make_response((render_template("thong_tin_tai_khoan.html", form=form, tai_khoan=tai_khoan, form_mat_khau=DoiMatKhauForm(prefix="doi-")), status))
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
+
+@app.post("/tai-khoan/doi-mat-khau")
+def doi_mat_khau():
+    users_id = session.get("users_id")
+    if not users_id:
+        return redirect(url_for("dangnhap", next="tai_khoan"), code=303)
+    try:
+        tai_khoan = lay_thong_tin_ca_nhan(users_id)
+    except pymysql.MySQLError:
+        abort(503, description="Không thể tải thông tin tài khoản.")
+    if tai_khoan is None:
+        session.clear()
+        return redirect(url_for("dangnhap"), code=303)
+    form_mat_khau = DoiMatKhauForm(prefix="doi-")
+    status = 422
+    if form_mat_khau.validate_on_submit():
+        try:
+            da_luu = doi_mat_khau_ca_nhan(
+                users_id, form_mat_khau.mat_khau_hien_tai.data, form_mat_khau.mat_khau_moi.data,
+            )
+        except LoiThongTinTaiKhoan as error:
+            getattr(form_mat_khau, error.field).errors.append(str(error))
+        except pymysql.MySQLError:
+            app.logger.exception("Lỗi đổi mật khẩu.")
+            flash("Chưa thể đổi mật khẩu. Vui lòng thử lại.", "error")
+            status = 503
+        else:
+            session.clear()
+            if da_luu:
+                flash("Đổi mật khẩu thành công. Vui lòng đăng nhập lại.", "success")
+            return redirect(url_for("dangnhap"), code=303)
+    else:
+        _kiem_tra_csrf(form_mat_khau)
+    # Không nạp lại dữ liệu POST đổi mật khẩu vào form hồ sơ.
+    form = ThongTinTaiKhoanForm(formdata=None, data=tai_khoan)
+    response = app.make_response((render_template(
+        "thong_tin_tai_khoan.html", form=form, tai_khoan=tai_khoan, form_mat_khau=form_mat_khau,
+    ), status))
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
+
 @app.route("/san-pham/<int:san_pham_id>")
 def chi_tiet_san_pham(san_pham_id):
     san_pham = lay_chi_tiet_san_pham(san_pham_id)
     if san_pham is None:
         abort(404)  # ID không tồn tại trong database.
-    return render_template("chi_tiet_san_pham.html", san_pham=san_pham)
+    thong_ke, danh_sach, da_gui, co_the_gui = _doc_du_lieu_admin(
+        lay_danh_gia, san_pham_id, session.get("users_id"),
+    )
+    return render_template(
+        "chi_tiet_san_pham.html", san_pham=san_pham, thong_ke_danh_gia=thong_ke,
+        danh_sach_danh_gia=danh_sach, da_danh_gia=da_gui,
+        form_danh_gia=DanhGiaForm() if co_the_gui else None,
+    )
 
 @app.route("/gio-hang")
 def gio_hang():
@@ -404,6 +514,71 @@ def chi_tiet_don_mua(don_hang_id):
     return render_template("chi_tiet_don_hang.html", don_hang=don)
 
 
+class DanhGiaForm(FlaskForm):
+    so_sao = SelectField("Số sao", coerce=int, choices=[(i, f"{i} / 5 sao") for i in range(5, 0, -1)], validators=[InputRequired()])
+    noi_dung = TextAreaField("Nhận xét (không bắt buộc)", filters=[lambda v: (v or "").strip()], validators=[Length(max=1000)])
+
+
+@app.post("/san-pham/<int:san_pham_id>/danh-gia")
+def gui_danh_gia(san_pham_id):
+    users_id = session.get("users_id")
+    if not users_id:
+        return redirect(url_for("dangnhap", next="don_mua"), code=303)
+    form = DanhGiaForm()
+    if not form.validate_on_submit():
+        _kiem_tra_csrf(form)
+        flash("Hãy chọn từ 1 đến 5 sao và nhập tối đa 1.000 ký tự.", "error")
+    else:
+        try:
+            da_tao = tao_danh_gia(users_id, san_pham_id, form.so_sao.data, form.noi_dung.data or None)
+        except pymysql.IntegrityError as loi:
+            if loi.args[0] != 1062:
+                abort(503, description="Không thể lưu đánh giá.")
+            flash("Bạn đã đánh giá sản phẩm này.", "info")
+        except pymysql.MySQLError:
+            app.logger.exception("Không thể lưu đánh giá.")
+            abort(503, description="Không thể lưu đánh giá.")
+        else:
+            if not da_tao:
+                abort(403, description="Chỉ khách có đơn đã hoàn thành mới được đánh giá sản phẩm.")
+            flash("Đã gửi đánh giá của bạn.", "success")
+    return redirect(url_for("chi_tiet_san_pham", san_pham_id=san_pham_id, _anchor="danh-gia"), code=303)
+
+
+@app.get("/thong-bao")
+def thong_bao_ca_nhan():
+    users_id = session.get("users_id")
+    if not users_id:
+        return redirect(url_for("dangnhap", next="thong_bao"))
+    trang = max(1, min(request.args.get("page", 1, type=int), 100000))
+    dong, co_tiep = _doc_du_lieu_admin(lay_thong_bao, users_id, trang)
+    return render_template("thong_bao.html", danh_sach=dong, trang=trang, co_tiep=co_tiep)
+
+
+def _mo_thong_bao(users_id, thong_bao_id, admin=False):
+    if not FlaskForm().validate_on_submit():
+        abort(400, description="Phiên biểu mẫu đã hết hạn. Vui lòng tải lại trang.")
+    dong = _doc_du_lieu_admin(doc_thong_bao, users_id, thong_bao_id)
+    if thong_bao_id is not None and dong is None:
+        abort(404)
+    if dong and dong["doi_tuong_id"]:
+        loai = dong["loai_thong_bao"]
+        if admin and loai == "don_hang_moi":
+            return redirect(url_for("admin_chi_tiet_don_hang", don_hang_id=dong["doi_tuong_id"]), code=303)
+        if not admin and loai in {"xac_nhan_don", "dang_giao", "hoan_thanh", "huy_don"}:
+            return redirect(url_for("chi_tiet_don_mua", don_hang_id=dong["doi_tuong_id"]), code=303)
+    dich = url_for("admin_module", ma_module="thong-bao") if admin else url_for("thong_bao_ca_nhan")
+    return redirect(dich, code=303)
+
+
+@app.post("/thong-bao/doc", defaults={"thong_bao_id": None})
+@app.post("/thong-bao/<int:thong_bao_id>/doc")
+def doc_thong_bao_ca_nhan(thong_bao_id):
+    if not session.get("users_id"):
+        return redirect(url_for("dangnhap", next="thong_bao"), code=303)
+    return _mo_thong_bao(session["users_id"], thong_bao_id)
+
+
 def _tai_khoan_hien_tai():
     """Lấy quyền mới nhất, kể cả khi tài khoản đã bị đổi quyền hoặc xóa."""
     if not session.get("users_id"):
@@ -434,10 +609,19 @@ def yeu_cau_admin(view):
     return wrapper
 
 
+@app.post("/admin/thong-bao/doc", defaults={"thong_bao_id": None})
+@app.post("/admin/thong-bao/<int:thong_bao_id>/doc")
+@yeu_cau_admin
+def admin_doc_thong_bao(thong_bao_id):
+    return _mo_thong_bao(g.quan_tri_vien["users_id"], thong_bao_id, admin=True)
+
+
 @app.after_request
 def khong_luu_cache_trang_admin(response):
     # Hạn chế hiển thị lại nội dung quản trị đã lưu khi bấm Quay lại sau đăng xuất.
     if request.path == "/admin" or request.path.startswith("/admin/"):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+    if request.path == "/thong-bao":
         response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
 

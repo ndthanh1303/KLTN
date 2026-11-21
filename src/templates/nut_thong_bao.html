@@ -1,0 +1,6 @@
+{% if session.get('users_id') %}
+    <a class="nav-link week8-bell" href="{{ url_for('thong_bao_ca_nhan') }}" aria-label="Thông báo, {{ so_thong_bao_moi }} chưa đọc" title="Thông báo">
+        <span aria-hidden="true">🔔</span><span class="week8-bell-label">Thông báo</span>
+        {% if so_thong_bao_moi %}<b aria-hidden="true">{{ '99+' if so_thong_bao_moi > 99 else so_thong_bao_moi }}</b>{% endif %}
+    </a>
+{% endif %}

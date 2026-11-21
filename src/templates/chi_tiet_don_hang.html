@@ -25,13 +25,17 @@
                 </address>
                 {% if don_hang["ghi_chu"] %}<p class="shop-customer-note">Ghi chú: {{ don_hang["ghi_chu"] }}</p>{% endif %}
             </section>
-            <section class="shop-panel">
+            <section class="shop-panel" id="danh-gia-don" style="scroll-margin-top: 6rem;">
                 <h2>Sản phẩm đã đặt</h2>
                 <ul class="shop-checkout-items">
                     {% for sp in don_hang["san_pham"] %}
                         <li class="shop-checkout-item">
                             <div><a href="{{ url_for('chi_tiet_san_pham', san_pham_id=sp['san_pham_id']) }}"><strong>{{ sp["ten_san_pham"] }}</strong></a>
-                                <p class="shop-muted">{{ tien_viet(sp["don_gia"]) }} × {{ sp["so_luong"] }}</p></div>
+                                <p class="shop-muted">{{ tien_viet(sp["don_gia"]) }} × {{ sp["so_luong"] }}</p>
+                                {% if don_hang["trang_thai_don_hang"] == "hoan_thanh" %}
+                                    <a class="shop-back-link" href="{{ url_for('chi_tiet_san_pham', san_pham_id=sp.san_pham_id, _anchor='danh-gia') }}">Đánh giá ngay</a>
+                                {% endif %}
+                            </div>
                             <strong>{{ tien_viet(sp["thanh_tien"]) }}</strong>
                         </li>
                     {% endfor %}

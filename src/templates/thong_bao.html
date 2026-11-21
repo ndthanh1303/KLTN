@@ -1,0 +1,31 @@
+{% extends "mua_hang_base.html" %}
+{% block title %}Thông báo{% endblock %}
+{% block breadcrumb %}<span aria-current="page">Thông báo</span>{% endblock %}
+{% block content %}
+<div class="shop-heading"><h1>Thông báo</h1><p>{{ so_thong_bao_moi }} thông báo chưa đọc</p></div>
+{% if so_thong_bao_moi %}
+<form class="week8-action" method="post" action="{{ url_for('doc_thong_bao_ca_nhan') }}">
+    {{ form_doc_thong_bao.csrf_token(id=False) }}
+    <button class="shop-button shop-outline" type="submit">Đánh dấu tất cả đã đọc</button>
+</form>
+{% endif %}
+{% for tb in danh_sach %}
+<article class="shop-panel week8-notice{% if not tb.da_doc %} week8-unread{% endif %}">
+    <h2>{{ tb.tieu_de }}</h2>
+    <p class="shop-muted">{{ 'Đã đọc' if tb.da_doc else 'Chưa đọc' }}{% if tb.created_at %} · {{ tb.created_at.strftime('%d/%m/%Y %H:%M') }}{% endif %}</p>
+    <p>{{ tb.noi_dung }}</p>
+    {% if not tb.da_doc or (tb.doi_tuong_id and tb.loai_thong_bao in ['xac_nhan_don', 'dang_giao', 'hoan_thanh', 'huy_don']) %}
+    <form method="post" action="{{ url_for('doc_thong_bao_ca_nhan', thong_bao_id=tb.thong_bao_id) }}">
+        {{ form_doc_thong_bao.csrf_token(id=False) }}
+        <button class="shop-button shop-outline" type="submit">{{ 'Xem đơn' if tb.doi_tuong_id and tb.loai_thong_bao in ['xac_nhan_don', 'dang_giao', 'hoan_thanh', 'huy_don'] else 'Đánh dấu đã đọc' }}</button>
+    </form>
+    {% endif %}
+</article>
+{% else %}
+<p class="shop-panel">{{ 'Bạn chưa có thông báo.' if trang == 1 else 'Không có thông báo trên trang này.' }}</p>
+{% endfor %}
+<nav class="week8-action" aria-label="Phân trang thông báo">
+    {% if trang > 1 %}<a class="shop-button shop-outline" href="{{ url_for('thong_bao_ca_nhan', page=trang-1) }}">Trang trước</a>{% endif %}
+    {% if co_tiep %}<a class="shop-button shop-outline" href="{{ url_for('thong_bao_ca_nhan', page=trang+1) }}">Trang sau</a>{% endif %}
+</nav>
+{% endblock %}
