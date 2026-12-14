@@ -109,6 +109,7 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .admin-data-link:hover { color: var(--admin-red); text-decoration: underline; }
 .admin-status { display: inline-block; padding: 4px 9px; border-radius: 5px; background: #f1f0f5; color: #7b758a; font-size: 11px; white-space: nowrap; }
 .status-cho_xu_ly { background: #fff3d6; color: #996e16; }
+.status-dang_chuan_bi { background: #f6edff; color: #6b368c; }
 .status-da_xac_nhan, .status-dang_giao { background: #ebf2ff; color: #4b70b5; }
 .status-hoan_thanh { background: #e8f8ef; color: #2b8250; }
 .status-huy_don, .status-admin { background: #fff0f2; color: #bf4050; }
@@ -282,3 +283,16 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
     .admin-upload-card { padding: 13px; }
     .admin-upload-actions button { min-height: 36px; }
 }
+
+/* Báo cáo: thanh âm và dương cùng tỷ lệ, chung trục 0. */
+.sales-report form { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+.sales-report input { font:inherit; padding:.4rem; }
+.sales-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:1rem; padding:1.25rem; }
+.sales-kpis strong,.sales-kpis small { display:block; margin-top:.4rem; }
+.sales-kpis strong { font-size:1.65rem; }
+.sales-note { margin:0 1.25rem 1rem; color:#794b13; }
+.sales-bars { display:flex; width:clamp(8rem,24vw,22rem); height:.9rem; }
+.sales-bars span { width:50%; display:flex; align-items:center; }
+.sales-bars span:first-child { justify-content:flex-end; border-right:1px solid #9895a3; }
+.sales-bars i { display:block; height:.6rem; background:#21704e; }
+.sales-bars span:first-child i { background:#a33c41; }

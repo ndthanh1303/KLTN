@@ -56,6 +56,7 @@
             data-name="{{ sp['ten_san_pham'] }}"
             data-code="{{ sp['ma_san_pham'] }}"
             data-category="{{ sp['danh_muc_id'] }}"
+            data-price="{{ "{:.0f}".format(gia_km if dang_giam_gia else gia) }}"
             data-brand="{{ sp['thuong_hieu_id'] or '' }}"
         >
             <a class="product-link"
@@ -321,6 +322,17 @@
                         {% endfor %}
                     </nav>
                 </div>
+                {% if san_pham %}
+                    <form class="panel price-filter" id="price-filter" aria-labelledby="price-heading">
+                        <h2 id="price-heading">Khoảng giá</h2>
+                        <div class="price-fields">
+                            <label>Từ (đ)<input type="number" min="0" step="1" inputmode="numeric" id="price-min" placeholder="0"></label>
+                            <label>Đến (đ)<input type="number" min="0" step="1" inputmode="numeric" id="price-max" placeholder="Không giới hạn"></label>
+                        </div>
+                        <button type="submit">Áp dụng</button>
+                        <button type="button" id="clear-price" hidden>Xóa giá</button>
+                    </form>
+                {% endif %}
             </aside>
         {% endif %}
 
@@ -415,7 +427,7 @@
                 >
                     <div class="section-heading catalog-heading">
                         <div>
-                            <h1 id="catalog-heading">Sản phẩm mới</h1>
+                            <h1 id="catalog-heading">Danh sách sản phẩm</h1>
 
                             <p
                                 class="results-count"
@@ -426,6 +438,13 @@
                             </p>
                         </div>
 
+                        <label class="catalog-sort">Sắp xếp
+                            <select id="catalog-sort">
+                                <option value="new">Mới nhất</option>
+                                <option value="asc">Giá tăng dần</option>
+                                <option value="desc">Giá giảm dần</option>
+                            </select>
+                        </label>
                         <button
                             type="button"
                             class="text-button"
@@ -478,6 +497,20 @@
                 document.querySelectorAll("#product-grid [data-product]")
             );
 
+            const sortSelect = document.getElementById("catalog-sort");
+            if (sortSelect) {
+                const grid = document.getElementById("product-grid");
+                sortSelect.addEventListener("change", function () {
+                    // productCards giữ thứ tự mới nhất mà MySQL đã trả về.
+                    const sorted = productCards.slice();
+                    if (sortSelect.value !== "new") {
+                        const direction = sortSelect.value === "asc" ? 1 : -1;
+                        sorted.sort((a, b) => direction * (Number(a.dataset.price) - Number(b.dataset.price)));
+                    }
+                    sorted.forEach(card => grid.appendChild(card));
+                });
+            }
+
             const categoryButtons = Array.from(
                 document.querySelectorAll("[data-category-filter]")
             );
@@ -492,6 +525,22 @@
             const emptyResults = document.getElementById("empty-results");
             const catalogSection = document.getElementById("catalog-section");
             const saleSection = document.getElementById("sale-section");
+
+            const priceForm = document.getElementById("price-filter");
+            const priceMin = document.getElementById("price-min");
+            const priceMax = document.getElementById("price-max");
+            const clearPrice = document.getElementById("clear-price");
+            let minPrice = null;
+            let maxPrice = null;
+
+            function resetPrice() {
+                minPrice = maxPrice = null;
+                if (priceForm) {
+                    priceForm.reset();
+                    priceMax.setCustomValidity("");
+                    clearPrice.hidden = true;
+                }
+            }
 
             let categoryId = "";
             let brandId = "";
@@ -550,8 +599,12 @@
                         !brandId ||
                         card.dataset.brand === brandId;
 
+                    // So sánh theo giá bán hiển thị, kể cả giá khuyến mãi.
+                    const price = Number(card.dataset.price);
+                    const matchesPrice = (minPrice === null || price >= minPrice)
+                        && (maxPrice === null || price <= maxPrice);
                     const visible =
-                        matchesSearch && matchesCategory && matchesBrand;
+                        matchesSearch && matchesCategory && matchesBrand && matchesPrice;
 
                     card.hidden = !visible;
 
@@ -560,7 +613,7 @@
                     }
                 });
 
-                const filtering = Boolean(query || categoryId || brandId);
+                const filtering = Boolean(query || categoryId || brandId || minPrice !== null || maxPrice !== null);
 
                 if (resultsCount) {
                     resultsCount.textContent = visibleCount + " sản phẩm";
@@ -594,6 +647,29 @@
                 }
             });
 
+            if (priceForm) {
+                priceForm.addEventListener("input", () => priceMax.setCustomValidity(""));
+                priceForm.addEventListener("submit", function (event) {
+                    event.preventDefault();
+                    const low = priceMin.value === "" ? null : priceMin.valueAsNumber;
+                    const high = priceMax.value === "" ? null : priceMax.valueAsNumber;
+                    if (low !== null && high !== null && low > high) {
+                        priceMax.setCustomValidity("Giá đến phải lớn hơn hoặc bằng giá từ.");
+                        priceMax.reportValidity();
+                        return;
+                    }
+                    minPrice = low;
+                    maxPrice = high;
+                    clearPrice.hidden = low === null && high === null;
+                    filterProducts();
+                    catalogSection?.scrollIntoView({block: "start"});
+                });
+                clearPrice.addEventListener("click", function () {
+                    resetPrice();
+                    filterProducts();
+                });
+            }
+
             searchInput.addEventListener("input", filterProducts);
 
             categoryButtons.forEach(function (button) {
@@ -622,6 +698,7 @@
             if (resetFilters) {
                 resetFilters.addEventListener("click", function () {
                     searchInput.value = "";
+                    resetPrice();
                     categoryId = "";
                     brandId = "";
                     filterProducts();

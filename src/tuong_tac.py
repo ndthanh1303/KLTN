@@ -5,6 +5,19 @@ from contextlib import closing
 from db import get_db_connection
 
 
+def canh_bao_ton_thap(cursor, san_pham_id, truoc, sau):
+    """Gửi một lần khi sản phẩm vừa đi từ trên 5 xuống còn 5 hoặc ít hơn."""
+    if not (truoc > 5 >= sau):
+        return
+    cursor.execute(
+        """INSERT INTO thong_bao (users_id, loai_thong_bao, tieu_de, noi_dung, doi_tuong_id)
+           SELECT u.users_id, 'sap_het_hang', 'Cảnh báo tồn kho',
+                  CONCAT(sp.ma_san_pham, ' – ', sp.ten_san_pham, ': còn ', %s, ' sản phẩm.'), sp.san_pham_id
+           FROM users u CROSS JOIN san_pham sp
+           WHERE u.phan_quyen = 'admin' AND sp.san_pham_id = %s""", (sau, san_pham_id),
+    )
+
+
 def dem_thong_bao_moi(users_id):
     with closing(get_db_connection()) as conn, conn.cursor() as cur:
         cur.execute("SELECT COUNT(*) AS tong FROM thong_bao WHERE users_id = %s AND COALESCE(da_doc, 0) = 0", (users_id,))

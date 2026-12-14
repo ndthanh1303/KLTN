@@ -14,10 +14,10 @@
     <h2>{{ tb.tieu_de }}</h2>
     <p class="shop-muted">{{ 'Đã đọc' if tb.da_doc else 'Chưa đọc' }}{% if tb.created_at %} · {{ tb.created_at.strftime('%d/%m/%Y %H:%M') }}{% endif %}</p>
     <p>{{ tb.noi_dung }}</p>
-    {% if not tb.da_doc or (tb.doi_tuong_id and tb.loai_thong_bao in ['xac_nhan_don', 'dang_giao', 'hoan_thanh', 'huy_don']) %}
+    {% if not tb.da_doc or (tb.doi_tuong_id and tb.loai_thong_bao in ['dang_chuan_bi', 'xac_nhan_don', 'dang_giao', 'hoan_thanh', 'huy_don']) %}
     <form method="post" action="{{ url_for('doc_thong_bao_ca_nhan', thong_bao_id=tb.thong_bao_id) }}">
         {{ form_doc_thong_bao.csrf_token(id=False) }}
-        <button class="shop-button shop-outline" type="submit">{{ 'Xem đơn' if tb.doi_tuong_id and tb.loai_thong_bao in ['xac_nhan_don', 'dang_giao', 'hoan_thanh', 'huy_don'] else 'Đánh dấu đã đọc' }}</button>
+        <button class="shop-button shop-outline" type="submit">{{ 'Xem đơn' if tb.doi_tuong_id and tb.loai_thong_bao in ['dang_chuan_bi', 'xac_nhan_don', 'dang_giao', 'hoan_thanh', 'huy_don'] else 'Đánh dấu đã đọc' }}</button>
     </form>
     {% endif %}
 </article>

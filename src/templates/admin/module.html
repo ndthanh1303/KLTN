@@ -62,10 +62,10 @@
                                     <a class="admin-action-link" href="{{ url_for('admin_chi_tiet_don_hang', don_hang_id=dong.don_hang_id) }}">Xem chi tiết</a>
                                 {% elif module_hien_tai == 'ton-kho' %}
                                     <a class="admin-action-link" href="{{ url_for('admin_cap_nhat_ton_kho', san_pham_id=dong.san_pham_id) }}">Cập nhật tồn</a>
-                                {% elif module_hien_tai == 'thong-bao' and (not dong.da_doc or (dong.loai_thong_bao == 'don_hang_moi' and dong.doi_tuong_id)) %}
+                                {% elif module_hien_tai == 'thong-bao' and (not dong.da_doc or (dong.loai_thong_bao in ['don_hang_moi', 'sap_het_hang'] and dong.doi_tuong_id)) %}
                                     <form method="post" action="{{ url_for('admin_doc_thong_bao', thong_bao_id=dong.thong_bao_id) }}">
                                         {{ form_doc_thong_bao.csrf_token(id=False) }}
-                                        <button class="admin-action-link" type="submit">{{ 'Xem đơn' if dong.loai_thong_bao == 'don_hang_moi' and dong.doi_tuong_id else 'Đánh dấu đã đọc' }}</button>
+                                        <button class="admin-action-link" type="submit">{{ {'don_hang_moi': 'Xem đơn', 'sap_het_hang': 'Xem tồn kho'}.get(dong.loai_thong_bao, 'Đánh dấu đã đọc') if dong.doi_tuong_id else 'Đánh dấu đã đọc' }}</button>
                                     </form>
                                 {% else %}—{% endif %}
                             </div></td>

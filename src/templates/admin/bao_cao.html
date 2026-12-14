@@ -1,0 +1,50 @@
+{% extends "admin/base.html" %}
+{% block title %}Báo cáo bán hàng | Quản trị{% endblock %}
+{% block content %}
+<section class="admin-panel sales-report">
+    <div class="admin-panel-heading">
+        <div><h1>Báo cáo bán hàng</h1><p>Tháng {{ bc.dau.strftime('%m/%Y') }}{% if bc.dau == bc.nay.replace(day=1) %} · Tạm tính đến {{ bc.nay.strftime('%d/%m') }}{% endif %}</p></div>
+        <form method="get">
+            <label for="sales-month">Chọn tháng</label>
+            <input type="month" id="sales-month" name="thang" required value="{{ bc.dau.strftime('%Y-%m') }}" max="{{ bc.nay.strftime('%Y-%m') }}">
+            <button class="admin-button">Xem</button>
+        </form>
+    </div>
+    <div class="sales-kpis">
+        <div>Đơn đặt trong tháng<strong>{{ bc.don }}</strong><small>Gồm cả đơn đã hủy, tính theo ngày đặt.</small></div>
+        <div>Doanh thu bán hàng trong tháng<strong>{{ money(bc.tien) }}</strong><small>Tiền hàng sau giảm giá, không gồm phí vận chuyển. Tính theo ngày hoàn thành, loại đơn đã hoàn tiền; không phải số tiền COD đã đối soát.</small></div>
+    </div>
+    {% if bc.thieu_moc %}<p class="sales-note">Có {{ bc.thieu_moc }} đơn hoàn thành trong hệ thống chưa xác định được ngày hoàn thành. Doanh thu các đơn này chưa được cộng vào báo cáo.</p>{% endif %}
+</section>
+<section class="admin-panel" aria-labelledby="top-products">
+    <div class="admin-panel-heading"><div><h2 id="top-products">5 sản phẩm bán chạy · {{ bc.dau.strftime('%m/%Y') }}</h2>
+        <p>Xếp theo số lượng bán trong các đơn hoàn thành, không tính đơn đã hoàn tiền.</p></div></div>
+    {% if bc.ban_chay %}
+    <div class="admin-table-scroll" tabindex="0" role="region" aria-labelledby="top-products">
+        <table class="admin-table"><thead><tr><th>Hạng</th><th>Mã sản phẩm</th><th>Tên sản phẩm</th><th>Số lượng bán</th></tr></thead>
+        <tbody>{% for sp in bc.ban_chay %}<tr><td>{{ loop.index }}</td><td>{{ sp.ma_san_pham }}</td><th scope="row">{{ sp.ten_san_pham }}</th><td>{{ sp.so_luong_ban }}</td></tr>{% endfor %}</tbody></table>
+    </div>
+    {% else %}<div class="admin-empty"><p>Chưa có sản phẩm bán ra từ đơn đủ điều kiện trong tháng này.</p></div>{% endif %}
+</section>
+<section class="admin-panel sales-report">
+    <div class="admin-panel-heading"><div><h2>Tăng trưởng doanh thu theo tháng</h2>
+        <p>12 tháng đến {{ bc.dau.strftime('%m/%Y') }}. So với tháng liền trước; tháng đang diễn ra so với cả tháng trước. Dấu — nghĩa là tháng trước có doanh thu bằng 0.</p></div></div>
+    <div class="admin-table-scroll" tabindex="0" role="region" aria-label="Biểu đồ tăng trưởng">
+        <table class="admin-table"><thead><tr><th>Tháng</th><th>Doanh thu</th><th>Thay đổi</th><th>Giảm ← 0 → Tăng</th></tr></thead><tbody>
+        {% for m in bc.thang %}<tr>
+            <th scope="row">{{ m.thang.strftime('%m/%Y') }}</th><td>{{ money(m.tien) }}</td>
+            <td>{{ ('%+.1f'|format(m.pct)).replace('.', ',') ~ '%' if m.pct is not none else '—' }}</td>
+            <td><div class="sales-bars" aria-hidden="true"><span>{% if m.pct is not none and m.pct < 0 %}<i style="width:{{ m.rong }}%"></i>{% endif %}</span><span>{% if m.pct is not none and m.pct > 0 %}<i style="width:{{ m.rong }}%"></i>{% endif %}</span></div></td>
+        </tr>{% endfor %}
+        </tbody></table>
+    </div>
+</section>
+<section class="admin-panel">
+    <div class="admin-panel-heading"><h2>Chi tiết theo ngày · {{ bc.dau.strftime('%m/%Y') }}</h2></div>
+    <div class="admin-table-scroll" role="region" aria-label="Số đơn và doanh thu theo ngày" tabindex="0">
+        <table class="admin-table"><thead><tr><th>Ngày</th><th>Đơn đặt</th><th>Doanh thu bán hàng</th></tr></thead><tbody>
+        {% for d in bc.ngay %}<tr><th scope="row">{{ d.ngay.strftime('%d/%m') }}</th><td>{{ d.don }}</td><td>{{ money(d.tien) }}</td></tr>{% endfor %}
+        </tbody></table>
+    </div>
+</section>
+{% endblock %}

@@ -124,10 +124,14 @@ CREATE TABLE don_hang (
         'da_xac_nhan',
         'dang_giao',
         'hoan_thanh',
-        'huy_don'
+        'huy_don',
+        'dang_chuan_bi'
     ) NOT NULL DEFAULT 'cho_xu_ly',
     ghi_chu TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    hoan_thanh_at DATETIME NULL,
+    INDEX idx_don_hoan_thanh_at (hoan_thanh_at),
+    INDEX idx_don_created_at (created_at),
     CONSTRAINT fk_donhang_users
         FOREIGN KEY (users_id)
         REFERENCES users(users_id)
@@ -183,7 +187,8 @@ CREATE TABLE thong_bao (
         'dang_giao',
         'hoan_thanh',
         'huy_don',
-        'sap_het_hang'
+        'sap_het_hang',
+        'dang_chuan_bi'
     ) NOT NULL,
     tieu_de VARCHAR(200) NOT NULL,
     noi_dung TEXT NOT NULL,

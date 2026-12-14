@@ -303,6 +303,15 @@ input:focus-visible {
     color: var(--primary);
 }
 
+/* Khoảng giá nằm ngay dưới danh mục ở cả hai bố cục. */
+.price-filter { margin-top: 12px; padding: 14px; }
+.price-filter h2 { margin: 0 0 10px; font-size: 16px; }
+.price-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.price-fields label { font-size: 13px; }
+.price-fields input { display: block; box-sizing: border-box; width: 100%; margin-top: 4px; padding: 7px 4px; border: 1px solid #babfc7; border-radius: 4px; }
+.price-filter button { margin-top: 10px; padding: 6px 10px; border: 0; border-radius: 4px; cursor: pointer; }
+.price-filter button[type="submit"] { background: var(--primary); color: white; }
+
 .category-list {
     display: flex;
     flex-direction: column;
@@ -370,6 +379,10 @@ input:focus-visible {
     gap: 16px;
     margin-bottom: 18px;
 }
+
+.catalog-heading { flex-wrap: wrap; }
+.catalog-sort { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: 14px; }
+.catalog-sort select { font: inherit; max-width: 100%; padding: 6px; border: 1px solid #babfc7; border-radius: 4px; background: white; }
 
 .section-heading h1,
 .section-heading h2 {

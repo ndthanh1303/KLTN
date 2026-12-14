@@ -4,6 +4,7 @@ from math import ceil
 
 import pymysql
 
+from tuong_tac import canh_bao_ton_thap
 from db import get_db_connection
 from mua_hang import MAX_INT, TRANG_THAI_DON
 
@@ -112,10 +113,7 @@ MODULE_ADMIN = {
         "from": "thong_bao t", "order": "t.created_at DESC, t.thong_bao_id DESC",
         "search": ["t.tieu_de", "t.noi_dung"],
     },
-    "bao-cao": {
-        "tieu_de": "Bán hàng theo tháng", "mo_ta": "Số đơn và tổng giá trị đơn đã hoàn thành, tối đa 24 tháng có phát sinh.",
-        "cot": [("thang", "Tháng", "chu"), ("so_don", "Đơn hoàn thành", "so"), ("tong_tien", "Giá trị đơn hoàn thành", "tien")],
-    },
+    "bao-cao": {"tieu_de": "Bán hàng theo tháng"},
 }
 
 
@@ -133,40 +131,29 @@ def lay_danh_sach_quan_tri(ma_module, users_id, tu_khoa="", trang=1):
     connection = get_db_connection()
     try:
         with connection.cursor() as cursor:
-            if ma_module == "bao-cao":
-                cursor.execute(
-                    """SELECT DATE_FORMAT(created_at, '%%Y-%%m') AS thang,
-                              COUNT(*) AS so_don, SUM(tong_tien) AS tong_tien
-                       FROM don_hang WHERE trang_thai_don_hang = %s
-                       GROUP BY DATE_FORMAT(created_at, '%%Y-%%m')
-                       ORDER BY thang DESC LIMIT 24""", ("hoan_thanh",),
-                )
-                rows = cursor.fetchall()
-                total, page, pages, q = len(rows), 1, 1, ""
-            else:
-                dieu_kien, params = [], []
-                if ma_module == "thong-bao":
-                    dieu_kien.append("t.users_id = %s")
-                    params.append(users_id)
-                if q:
-                    dieu_kien.append("(" + " OR ".join(c + " LIKE %s" for c in cau_hinh["search"]) + ")")
-                    params.extend(["%" + q + "%"] * len(cau_hinh["search"]))
-                where = " WHERE " + " AND ".join(dieu_kien) if dieu_kien else ""
-                cursor.execute("SELECT COUNT(*) AS tong FROM " + cau_hinh["from"] + where, tuple(params))
-                total = int(cursor.fetchone()["tong"])
-                pages = max(1, ceil(total / 15))
-                page = min(page, pages)
-                cursor.execute(
-                    "SELECT " + cau_hinh["select"] + " FROM " + cau_hinh["from"] + where
-                    + " ORDER BY " + cau_hinh["order"] + " LIMIT %s OFFSET %s",
-                    tuple(params) + (15, (page - 1) * 15),
-                )
-                rows = cursor.fetchall()
+            dieu_kien, params = [], []
+            if ma_module == "thong-bao":
+                dieu_kien.append("t.users_id = %s")
+                params.append(users_id)
+            if q:
+                dieu_kien.append("(" + " OR ".join(c + " LIKE %s" for c in cau_hinh["search"]) + ")")
+                params.extend(["%" + q + "%"] * len(cau_hinh["search"]))
+            where = " WHERE " + " AND ".join(dieu_kien) if dieu_kien else ""
+            cursor.execute("SELECT COUNT(*) AS tong FROM " + cau_hinh["from"] + where, tuple(params))
+            total = int(cursor.fetchone()["tong"])
+            pages = max(1, ceil(total / 15))
+            page = min(page, pages)
+            cursor.execute(
+                "SELECT " + cau_hinh["select"] + " FROM " + cau_hinh["from"] + where
+                + " ORDER BY " + cau_hinh["order"] + " LIMIT %s OFFSET %s",
+                tuple(params) + (15, (page - 1) * 15),
+            )
+            rows = cursor.fetchall()
         return {
             "cau_hinh": cau_hinh, "dong": rows, "tong": total, "trang": page,
-            "so_trang": pages, "q": q, "tim_kiem": ma_module != "bao-cao",
+            "so_trang": pages, "q": q, "tim_kiem": True,
             "tu": (page - 1) * 15 + 1 if total else 0,
-            "den": min(page * 15, total) if ma_module != "bao-cao" else total,
+            "den": min(page * 15, total),
         }
     finally:
         connection.close()
@@ -181,11 +168,12 @@ DU_LIEU_QUAN_TRI = {
 
 CHUYEN_TRANG_THAI_DON = {
     "cho_xu_ly": ("da_xac_nhan", "huy_don"),
-    "da_xac_nhan": ("dang_giao", "huy_don"),
+    "da_xac_nhan": ("dang_chuan_bi", "huy_don"),
+    "dang_chuan_bi": ("dang_giao", "huy_don"),
     "dang_giao": ("hoan_thanh",),
 }
 LOAI_THONG_BAO_DON = {
-    "da_xac_nhan": "xac_nhan_don", "dang_giao": "dang_giao",
+    "da_xac_nhan": "xac_nhan_don", "dang_chuan_bi": "dang_chuan_bi", "dang_giao": "dang_giao",
     "hoan_thanh": "hoan_thanh", "huy_don": "huy_don",
 }
 
@@ -354,6 +342,7 @@ def _ghi_thay_doi_ton(cursor, san_pham_id, loai, truoc, sau, ghi_chu, users_id):
                                    so_luong_sau, ghi_chu, users_id) VALUES (%s,%s,%s,%s,%s,%s,%s)""",
         (san_pham_id, loai, abs(sau - truoc), truoc, sau, ghi_chu, users_id),
     )
+    canh_bao_ton_thap(cursor, san_pham_id, truoc, sau)
 
 
 def cap_nhat_ton_quan_tri(san_pham_id, loai, so_luong, ton_truoc, ghi_chu, users_id):
@@ -422,7 +411,9 @@ def cap_nhat_trang_thai_don_quan_tri(don_hang_id, trang_thai_cu, trang_thai_moi,
                 raise LoiQuanTri("Đơn đã thanh toán. Cần xử lý hoàn tiền trước khi hủy.")
             _hoan_kho_don_hang(cursor, don, users_id)
         cursor.execute(
-            "UPDATE don_hang SET trang_thai_don_hang = %s WHERE don_hang_id = %s", (trang_thai_moi, don_hang_id),
+            """UPDATE don_hang SET trang_thai_don_hang = %s,
+                      hoan_thanh_at = CASE WHEN %s = 'hoan_thanh' THEN CURRENT_TIMESTAMP ELSE hoan_thanh_at END
+               WHERE don_hang_id = %s""", (trang_thai_moi, trang_thai_moi, don_hang_id),
         )
         nhan = TRANG_THAI_DON[trang_thai_moi]
         cursor.execute(

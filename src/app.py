@@ -44,6 +44,7 @@ from mua_hang import (
     lay_thong_tin_nhan_hang, tao_don_hang, lay_don_mua, lay_chi_tiet_don_mua,
 )
 
+from bao_cao import lay_bao_cao
 from quan_tri import (
     NHOM_MODULE_ADMIN, MODULE_ADMIN, DU_LIEU_QUAN_TRI, CHUYEN_TRANG_THAI_DON, LoiQuanTri,
     lay_danh_sach_quan_tri, lay_ban_ghi_quan_tri, lay_tuy_chon_san_pham,
@@ -565,7 +566,9 @@ def _mo_thong_bao(users_id, thong_bao_id, admin=False):
         loai = dong["loai_thong_bao"]
         if admin and loai == "don_hang_moi":
             return redirect(url_for("admin_chi_tiet_don_hang", don_hang_id=dong["doi_tuong_id"]), code=303)
-        if not admin and loai in {"xac_nhan_don", "dang_giao", "hoan_thanh", "huy_don"}:
+        if admin and loai == "sap_het_hang":
+            return redirect(url_for("admin_cap_nhat_ton_kho", san_pham_id=dong["doi_tuong_id"]), code=303)
+        if not admin and loai in {"dang_chuan_bi", "xac_nhan_don", "dang_giao", "hoan_thanh", "huy_don"}:
             return redirect(url_for("chi_tiet_don_mua", don_hang_id=dong["doi_tuong_id"]), code=303)
     dich = url_for("admin_module", ma_module="thong-bao") if admin else url_for("thong_bao_ca_nhan")
     return redirect(dich, code=303)
@@ -687,6 +690,13 @@ def admin_module(ma_module):
     if ma_module not in MODULE_ADMIN:
         abort(404)
     try:
+        if ma_module == "bao-cao":
+            try:
+                bao_cao = lay_bao_cao(request.args.get("thang"))
+            except ValueError as loi:
+                abort(400, description=str(loi))
+            return render_template("admin/bao_cao.html", bc=bao_cao,
+                                   nhom_module_admin=NHOM_MODULE_ADMIN, module_hien_tai=ma_module)
         du_lieu = lay_danh_sach_quan_tri(
             ma_module, g.quan_tri_vien["users_id"],
             tu_khoa=request.args.get("q", ""), trang=request.args.get("page", "1"),

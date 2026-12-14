@@ -9,6 +9,7 @@ from flask_wtf import FlaskForm
 from wtforms import HiddenField, IntegerField, RadioField, SelectMultipleField, StringField, TextAreaField
 from wtforms.validators import AnyOf, DataRequired, InputRequired, Length, NumberRange, Optional, Regexp
 
+from tuong_tac import canh_bao_ton_thap
 from db import get_db_connection, lay_chi_tiet_san_pham, lay_gio_hang
 from tai_khoan import lam_sach_chuoi
 
@@ -17,6 +18,7 @@ MAX_TIEN = Decimal("9999999999999.99")
 TRANG_THAI_DON = {
     "cho_xu_ly": "Chờ xử lý",
     "da_xac_nhan": "Đã xác nhận",
+    "dang_chuan_bi": "Đang chuẩn bị",
     "dang_giao": "Đang giao",
     "hoan_thanh": "Hoàn thành",
     "huy_don": "Đã hủy",
@@ -356,6 +358,7 @@ def _luu_don_hang(users_id, thong_tin, xac_nhan, phi_van_chuyen):
                     (pid, qty, sp["so_luong_ton"], sp["so_luong_ton"] - qty,
                      f"Đặt hàng {ma}", users_id),
                 )
+                canh_bao_ton_thap(cursor, pid, sp["so_luong_ton"], sp["so_luong_ton"] - qty)
                 if gio_hang_id is not None:
                     cursor.execute(
                         "DELETE FROM chi_tiet_gio_hang WHERE gio_hang_id = %s AND san_pham_id = %s",
