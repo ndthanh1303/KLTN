@@ -1,9 +1,9 @@
 """Báo cáo bán hàng: đếm theo ngày đặt, ghi nhận doanh thu theo ngày hoàn thành."""
+import re
 from calendar import monthrange
 from contextlib import closing
 from datetime import date
 from decimal import Decimal
-import re
 
 from db import get_db_connection
 
@@ -60,12 +60,12 @@ def lay_bao_cao(thang=None):
         tien = tong.get(m, Decimal(0))
         truoc = tong.get(_dich_thang(m, -1), Decimal(0))
         pct = (tien - truoc) * 100 / truoc if truoc else None
-        cac_thang.append(dict(thang=m, tien=tien, pct=pct))
+        cac_thang.append({"thang": m, "tien": tien, "pct": pct})
     muc = max([abs(r["pct"]) for r in cac_thang if r["pct"] is not None] + [Decimal(1)])
     for r in cac_thang:
         r["rong"] = round(abs(r["pct"] or 0) * 100 / muc, 3)
     so_ngay = nay.day if dau == nay.replace(day=1) else monthrange(dau.year, dau.month)[1]
-    ngay = [dict(ngay=dau.replace(day=i), don=so_don.get(dau.replace(day=i), 0),
-                 tien=tien_ngay.get(dau.replace(day=i), 0)) for i in range(1, so_ngay + 1)]
-    return dict(dau=dau, nay=nay, ngay=ngay, thang=cac_thang, don=sum(so_don.values()),
-                tien=cac_thang[-1]["tien"], thieu_moc=thieu_moc, ban_chay=ban_chay)
+    ngay = [{"ngay": dau.replace(day=i), "don": so_don.get(dau.replace(day=i), 0),
+                 "tien": tien_ngay.get(dau.replace(day=i), 0)} for i in range(1, so_ngay + 1)]
+    return {"dau": dau, "nay": nay, "ngay": ngay, "thang": cac_thang, "don": sum(so_don.values()),
+                "tien": cac_thang[-1]["tien"], "thieu_moc": thieu_moc, "ban_chay": ban_chay}

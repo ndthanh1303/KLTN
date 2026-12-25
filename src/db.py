@@ -1,9 +1,9 @@
 import os
-from pathlib import Path
 from decimal import Decimal
+from pathlib import Path
+
 import pymysql
 from dotenv import load_dotenv
-
 
 # File .env nằm tại thư mục KLTN, bên ngoài thư mục src.
 # KLTN/
@@ -192,7 +192,7 @@ def lay_gio_hang(users_id):
             san_pham = list(cursor.fetchall())
 
         tong_so_luong = 0
-        tong_tien = Decimal("0")
+        tong_tien = Decimal(0)
 
         for sp in san_pham:
             gia_km = sp["gia_khuyen_mai"]

@@ -1,17 +1,31 @@
 """Form, kiểm tra dữ liệu và giao dịch giỏ hàng/đặt hàng dùng chung."""
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 import pymysql
-
 from flask_wtf import FlaskForm
-from wtforms import HiddenField, IntegerField, RadioField, SelectMultipleField, StringField, TextAreaField
-from wtforms.validators import AnyOf, DataRequired, InputRequired, Length, NumberRange, Optional, Regexp
+from wtforms import (
+    HiddenField,
+    IntegerField,
+    RadioField,
+    SelectMultipleField,
+    StringField,
+    TextAreaField,
+)
+from wtforms.validators import (
+    AnyOf,
+    DataRequired,
+    InputRequired,
+    Length,
+    NumberRange,
+    Optional,
+    Regexp,
+)
 
-from tuong_tac import canh_bao_ton_thap
 from db import get_db_connection, lay_chi_tiet_san_pham, lay_gio_hang
 from tai_khoan import lam_sach_chuoi
+from tuong_tac import canh_bao_ton_thap
 
 MAX_INT = 2147483647
 MAX_TIEN = Decimal("9999999999999.99")

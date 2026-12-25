@@ -1,13 +1,12 @@
 """Kiểm tra tệp và tải ảnh từ máy chủ Flask lên Cloudinary."""
-from contextlib import closing, contextmanager
 import logging
 import re
+from contextlib import closing, contextmanager
 from uuid import uuid4
 
 from db import get_db_connection
 from quan_tri import LoiQuanTri
 from quan_tri_form import url_anh_hop_le
-
 
 SO_ANH_MOI_TOI_DA = 8
 GIOI_HAN_MOI_ANH = 5 * 1024 * 1024

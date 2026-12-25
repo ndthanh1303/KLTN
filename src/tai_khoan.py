@@ -5,7 +5,14 @@ from flask_wtf import FlaskForm
 from werkzeug.security import check_password_hash, generate_password_hash
 from wtforms import BooleanField, EmailField, PasswordField, StringField, SubmitField
 from wtforms.validators import (
-    DataRequired, Email, EqualTo, InputRequired, Length, Optional, Regexp, ValidationError,
+    DataRequired,
+    Email,
+    EqualTo,
+    InputRequired,
+    Length,
+    Optional,
+    Regexp,
+    ValidationError,
 )
 
 from db import get_db_connection

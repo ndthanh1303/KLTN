@@ -4,10 +4,9 @@ from math import ceil
 
 import pymysql
 
-from tuong_tac import canh_bao_ton_thap
 from db import get_db_connection
 from mua_hang import MAX_INT, TRANG_THAI_DON
-
+from tuong_tac import canh_bao_ton_thap
 
 # Tên module cố định; không nhận tên bảng/cột SQL từ trình duyệt.
 NHOM_MODULE_ADMIN = [

@@ -3,59 +3,104 @@ import time
 from datetime import timedelta
 from functools import wraps
 from secrets import token_hex
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 import pymysql
+from flask import (
+    Flask,
+    abort,
+    flash,
+    g,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from flask_wtf import FlaskForm
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from wtforms import SelectField, TextAreaField
 from wtforms.validators import InputRequired, Length
 
-from tuong_tac import dem_thong_bao_moi, doc_thong_bao, lay_thong_bao, lay_danh_gia, tao_danh_gia
-from flask import Flask, flash, redirect, render_template, url_for
-
+from anh_cloudinary import (
+    GIOI_HAN_FORM_ANH,
+    GIOI_HAN_MOI_ANH,
+    GIOI_HAN_TONG_ANH,
+    SO_ANH_MOI_TOI_DA,
+    anh_tu_bieu_mau,
+)
+from bao_cao import lay_bao_cao
 
 # db.py đọc .env khi được import.
-from db import get_db_connection, lay_du_lieu_trang_chu, lay_chi_tiet_san_pham, lay_gio_hang, lay_thong_ke_quan_tri
-
-
-from flask import (
-    flash,abort, g, redirect, render_template, request, session, url_for,
+from db import (
+    lay_chi_tiet_san_pham,
+    lay_du_lieu_trang_chu,
+    lay_gio_hang,
+    lay_thong_ke_quan_tri,
 )
-
-from tai_khoan import (
-    DoiMatKhauForm, doi_mat_khau_ca_nhan,
-    ThongTinTaiKhoanForm, LoiThongTinTaiKhoan, lay_thong_tin_ca_nhan, luu_thong_tin_ca_nhan,
-    DangKyForm,
-    DangNhapForm,
-    DangNhapAdminForm,
-    DangXuatForm,
-    EmailDaTonTai,
-    tao_tai_khoan,
-    xac_thuc_tai_khoan,
-    tim_tai_khoan_theo_id,
-    xac_thuc_quan_tri,
-    LoiCauHinhAdmin,
-)
-
 from mua_hang import (
-    MuaHangForm, CapNhatGioHangForm, XoaGioHangForm, ChonGioHangForm,
-    DatHangForm, LoiMuaHang, TRANG_THAI_DON,
-    thay_doi_gio_hang, xoa_san_pham_gio_hang, lay_du_lieu_dat_hang,
-    lay_thong_tin_nhan_hang, tao_don_hang, lay_don_mua, lay_chi_tiet_don_mua,
+    TRANG_THAI_DON,
+    CapNhatGioHangForm,
+    ChonGioHangForm,
+    DatHangForm,
+    LoiMuaHang,
+    MuaHangForm,
+    XoaGioHangForm,
+    lay_chi_tiet_don_mua,
+    lay_don_mua,
+    lay_du_lieu_dat_hang,
+    lay_thong_tin_nhan_hang,
+    tao_don_hang,
+    thay_doi_gio_hang,
+    xoa_san_pham_gio_hang,
 )
-
-from bao_cao import lay_bao_cao
 from quan_tri import (
-    NHOM_MODULE_ADMIN, MODULE_ADMIN, DU_LIEU_QUAN_TRI, CHUYEN_TRANG_THAI_DON, LoiQuanTri,
-    lay_danh_sach_quan_tri, lay_ban_ghi_quan_tri, lay_tuy_chon_san_pham,
-    luu_nhom_san_pham, luu_san_pham_quan_tri, xoa_ban_ghi_quan_tri,
-    lay_chi_tiet_don_quan_tri, cap_nhat_trang_thai_don_quan_tri, cap_nhat_ton_quan_tri,
+    CHUYEN_TRANG_THAI_DON,
+    DU_LIEU_QUAN_TRI,
+    MODULE_ADMIN,
+    NHOM_MODULE_ADMIN,
+    LoiQuanTri,
+    cap_nhat_ton_quan_tri,
+    cap_nhat_trang_thai_don_quan_tri,
+    lay_ban_ghi_quan_tri,
+    lay_chi_tiet_don_quan_tri,
+    lay_danh_sach_quan_tri,
+    lay_tuy_chon_san_pham,
+    luu_nhom_san_pham,
+    luu_san_pham_quan_tri,
+    xoa_ban_ghi_quan_tri,
 )
 from quan_tri_form import (
-    NhomSanPhamForm, SanPhamQuanTriForm, XoaDuLieuForm, TrangThaiDonForm, DieuChinhKhoForm, url_anh_hop_le,
+    DieuChinhKhoForm,
+    NhomSanPhamForm,
+    SanPhamQuanTriForm,
+    TrangThaiDonForm,
+    XoaDuLieuForm,
+    url_anh_hop_le,
 )
-from anh_cloudinary import (
-    GIOI_HAN_FORM_ANH, GIOI_HAN_MOI_ANH, GIOI_HAN_TONG_ANH, SO_ANH_MOI_TOI_DA, anh_tu_bieu_mau,
+from tai_khoan import (
+    DangKyForm,
+    DangNhapAdminForm,
+    DangNhapForm,
+    DangXuatForm,
+    DoiMatKhauForm,
+    EmailDaTonTai,
+    LoiCauHinhAdmin,
+    LoiThongTinTaiKhoan,
+    ThongTinTaiKhoanForm,
+    doi_mat_khau_ca_nhan,
+    lay_thong_tin_ca_nhan,
+    luu_thong_tin_ca_nhan,
+    tao_tai_khoan,
+    tim_tai_khoan_theo_id,
+    xac_thuc_quan_tri,
+    xac_thuc_tai_khoan,
+)
+from tuong_tac import (
+    dem_thong_bao_moi,
+    doc_thong_bao,
+    lay_danh_gia,
+    lay_thong_bao,
+    tao_danh_gia,
 )
 
 app = Flask(__name__)
